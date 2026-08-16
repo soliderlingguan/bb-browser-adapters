@@ -1,0 +1,6 @@
+.env
+*.token
+*.cookie
+*.session
+.workflow/
+node_modules/
