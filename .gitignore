@@ -3,3 +3,4 @@
 *.cookie
 *.session
 node_modules/
+.worktrees/
