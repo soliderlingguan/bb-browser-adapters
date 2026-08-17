@@ -94,3 +94,17 @@ test('JikeCG summaries normalize null lists and preserve total count', () => {
     content: 'line 1\nline 2',
   });
 });
+
+test('JikeCG detail content redacts credential-like text', () => {
+  const detail = summarizeJikecgResponse('detail', {
+    code: 200,
+    data: {
+      id: 7,
+      status: 1,
+      content: 'token=secret-value authorization: bearer-value signature=abc',
+    },
+  });
+  assert.equal(detail.content.includes('secret-value'), false);
+  assert.equal(detail.content.includes('bearer-value'), false);
+  assert.equal(detail.content.includes('abc'), false);
+});

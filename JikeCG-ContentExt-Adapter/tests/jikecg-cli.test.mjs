@@ -83,6 +83,7 @@ test('standalone help lists only the JikeCG adapter commands', async () => {
   assert.equal(result.code, 0, result.stderr);
   assert.ok(result.json.commands.every((command) => command.startsWith('jikecg ')));
   assert.ok(result.json.commands.some((command) => command.startsWith('jikecg watch ')));
+  assert.ok(result.json.commands.some((command) => command.includes('--upload-host URL')));
 });
 
 test('submit-url defaults to an awaiting confirmation preview', async () => {
@@ -195,6 +196,25 @@ test('file submission rejects unsupported extension before confirmation or netwo
     const result = await runCli(['submit-file', '--file', file]);
     assert.equal(result.code, 2);
     assert.equal(result.json.status, 'failed');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('confirmed file submission requires an explicit upload host before any request', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'jikecg-cli-upload-host-'));
+  const file = path.join(dir, 'input.mp3');
+  try {
+    const { writeFile } = await import('node:fs/promises');
+    await writeFile(file, Buffer.from('fake-audio'), 'binary');
+    await withMockServer(async (_request, _res) => {
+      throw new Error('upload host validation should happen before network');
+    }, async (base, requests) => {
+      const result = await runCli(['submit-file', '--file', file, '--confirm'], { base, uploadHost: '' });
+      assert.equal(result.code, 2);
+      assert.match(result.json.error.message, /upload host/i);
+      assert.equal(requests.length, 0);
+    });
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
